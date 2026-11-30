@@ -301,10 +301,36 @@ function build(L,seed){
     if(!added)break}
   let free=0,empty=0;A.forEach(a=>{if(rayOn(a.cells,a.dir,occ,W,H).ok)free++});for(let i=0;i<N;i++)if(mask[i]&&occ[i]===-1)empty++;
   return{W,H,arrows:A,free,empty,mask:Array.from(mask),shape:p.shape,night:!!p.night,rounds:peel(A,W,H)}}
-function genLevel(L,seed){let best=null,sc=-1e9;const K=L<=3?1:isNight(L)?14:Math.min(24,6+Math.floor(L/6));
+function genLevel(L,seed){let best=null,sc=-1e9;const K=L<=3?1:isNight(L)?8:Math.min(10,4+Math.floor(L/12));
   for(let k=0;k<K;k++){const lv=build(L,seed+k*7907),n=lv.arrows.length;if(n<2)continue;
     const s=lv.rounds*1.5-lv.free*1.2+n*.05-lv.empty*3;if(s>sc){sc=s;best=lv}}
-  return best||build(L,seed+1)}
+  best=best||build(L,seed+1);
+  if(L>3&&typeof harden==='function')harden(best,rng(seed^0x5bd1e995),isNight(L)?5000:L<10?800:3000);
+  return best}
+
+
+/* ---- Schwierigkeit nachoptimieren (Hill-Climbing) ---- */
+function stats(A,W,H){const occ=new Int16Array(W*H).fill(-1);A.forEach((a,i)=>a.cells.forEach(c=>occ[c]=i));
+  const alive=A.map(()=>true);let left=A.length,rounds=0,first=0,sumF=0,maxF=0;
+  while(left){const fr=[];for(let i=0;i<A.length;i++)if(alive[i]&&rayOn(A[i].cells,A[i].dir,occ,W,H).ok)fr.push(i);
+    if(!fr.length)return null;if(!rounds)first=fr.length;rounds++;sumF+=fr.length;maxF=Math.max(maxF,fr.length);
+    for(const i of fr){alive[i]=false;left--;A[i].cells.forEach(c=>occ[c]=-1)}}
+  return{rounds,first,avg:sumF/rounds,maxF}}
+const score=s=>s.rounds*3-s.first*2-s.avg*2-s.maxF;
+function harden(lv,R,iters){const W=lv.W,H=lv.H,A=lv.arrows;let st=stats(A,W,H),sc=score(st);
+  const owner=()=>{const o=new Int16Array(W*H).fill(-1);A.forEach((a,i)=>a.cells.forEach(c=>o[c]=i));return o};
+  for(let it=0;it<iters;it++){const i=Math.floor(R()*A.length),a=A[i],old={cells:a.cells,dir:a.dir};let j=-1,oldB=null;
+    const m=R();
+    if(m<.5){if(a.cells.length<2)a.dir=Math.floor(R()*4);else{const rc=a.cells.slice().reverse();a.cells=rc;a.dir=natDir(rc,W)}}
+    else{// Schwanz an Nachbarpfeil abgeben/übernehmen → längere Schlangen
+      const o=owner(),t=a.cells[0],x=t%W,y=t/W|0,D=DIRS[Math.floor(R()*4)],nx=x+D[0],ny=y+D[1];
+      if(nx<0||ny<0||nx>=W||ny>=H)continue;j=o[ny*W+nx];if(j<0||j===i)continue;const b=A[j];
+      if(b.cells[0]!==ny*W+nx||b.cells.length<3)continue;oldB={cells:b.cells,dir:b.dir};
+      b.cells=b.cells.slice(1);a.cells=[ny*W+nx,...a.cells];a.dir=natDir(a.cells,W)}
+    const ns=stats(A,W,H);const nsc=ns?score(ns):-1e9;
+    if(ns&&nsc>=sc){st=ns;sc=nsc}else{a.cells=old.cells;a.dir=old.dir;if(oldB){A[j].cells=oldB.cells;A[j].dir=oldB.dir}}}
+  const occ=new Int16Array(W*H).fill(-1);A.forEach((a,i)=>a.cells.forEach(c=>occ[c]=i));let free=0;A.forEach(a=>{if(rayOn(a.cells,a.dir,occ,W,H).ok)free++});
+  lv.free=free;lv.rounds=st.rounds;lv.avg=st.avg;return lv}
 
 
 const MONO=['#1f5d63','#7a3b18','#c9d4ff','#8c2f5a','#2f5a2b','#7a4515','#9fe3dc','#4b2a8a'];
