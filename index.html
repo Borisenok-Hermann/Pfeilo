@@ -175,6 +175,23 @@ html[data-tone=paper] .hintb .n{background:var(--acc);border-radius:50% 45% 50% 
 html[data-tone=paper] .seg{background:rgba(70,50,20,.08)}
 html[data-tone=paper] .seg button[aria-pressed=true]{background:var(--card);box-shadow:inset 0 0 0 2px var(--ink);border-radius:255px 15px 225px 15px/15px 225px 15px 255px}
 html[data-tone=paper] .sw[aria-pressed=true]{background:var(--ink)}
+.scorebar{display:flex;align-items:baseline;gap:10px;font-size:15px;color:var(--sub);padding:0 4px;min-height:22px}
+.scorebar b{color:var(--ink);font-size:20px;font-variant-numeric:tabular-nums}
+.scorebar .mult{font-weight:700;color:var(--sub);transition:transform .2s,color .2s}
+.scorebar .mult.hot{color:var(--acc);transform:scale(1.15)}
+.scorebar .best{margin-left:auto;font-size:13px}
+.bill{margin:0 0 6px;text-align:left;font-size:15px}
+.bill>div{display:flex;justify-content:space-between;padding:3px 2px;color:var(--sub)}
+.bill>div b{color:var(--ink);font-variant-numeric:tabular-nums}
+.bill .neg b{color:#e5484d}
+.bill .sum{border-top:1px solid var(--line);margin-top:4px;padding-top:7px;font-size:17px;color:var(--ink)}
+.bill .rec{justify-content:center;margin-top:6px;color:var(--acc);font-weight:700}
+.bill .rec.dim{color:var(--sub);font-weight:500}
+.title .rank{display:inline-block;margin:6px 6px 0 0;padding:2px 10px;border-radius:99px;background:var(--line);color:var(--ink);font-weight:600;font-size:13px}
+.title .rank+p{display:inline-block}
+.stars{margin:6px 0 8px}
+html[data-tone=terminal] .scorebar,html[data-tone=terminal] .bill,html[data-tone=terminal] .title .rank{font-family:ui-monospace,Menlo,monospace}
+html[data-tone=paper] .scorebar b,html[data-tone=paper] .bill .sum{font-family:Kalam,cursive}
 </style>
 </head>
 <body>
@@ -189,6 +206,7 @@ html[data-tone=paper] .sw[aria-pressed=true]{background:var(--ink)}
 
   <section class="screen on" id="sHome">
     <div class="row">
+      <span class="chip glass" id="ptsTotal" title="Punkte"><svg viewBox="0 0 24 24"><path fill="#f5b70a" d="M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/></svg><span>0</span></span>
       <span class="chip glass" id="starTotal"><svg><use href="#star"/></svg><span>0</span></span>
       <span class="chip glass" id="streak" title="Tagesrätsel in Folge"><svg viewBox="0 0 24 24"><path fill="#f97316" d="M12 2c1 4 5 5.5 5 11a5 5 0 0 1-10 0c0-2.5 1.2-4 2.5-5 0 2 1 3 2 3 0-3-1-6 .5-9z"/><path fill="#fcd34d" d="M12 12c.6 2 2.5 2.6 2.5 5a2.5 2.5 0 0 1-5 0c0-1.4.8-2 1.5-2.6.2 1 .6 1.5 1 1.5 0-1.5-.5-2.7 0-3.9z"/></svg><span>0</span></span>
       <span class="sp"></span>
@@ -196,7 +214,7 @@ html[data-tone=paper] .sw[aria-pressed=true]{background:var(--ink)}
     </div>
     <div class="title">
       <svg class="logo" viewBox="0 0 70 38" aria-hidden="true"><path d="M6 30H30V12H54" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M52 4L64 12L52 20Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg>
-      <h1 class="t3d">Pfeilo</h1><p id="worldChip">Lagune</p></div>
+      <h1 class="t3d">Pfeilo</h1><p class="rank" id="rankChip"></p><p id="worldChip">Lagune</p></div>
     <div class="wrap"><canvas id="cvHome"></canvas></div>
     <div class="homebtns">
       <button class="btn" id="bPlay">Spielen<small id="playSub">Level 1</small></button>
@@ -212,6 +230,7 @@ html[data-tone=paper] .sw[aria-pressed=true]{background:var(--ink)}
       <div class="hearts glass" id="hearts"></div>
     </div>
     <div class="bar glass"><i id="prog"></i></div>
+    <div class="scorebar"><span><b id="gPts">0</b> Punkte</span><span id="gMult" class="mult">×1</span><span class="best" id="gBest"></span></div>
     <div class="tip" id="tip"></div>
     <div class="wrap" id="gWrap"><canvas id="cvGame"></canvas><div class="banner t3d" id="banner"></div><div class="combo t3d" id="combo"></div><button class="ib glass fit" id="bFit" aria-label="Ganzes Feld zeigen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
     <div class="foot">
@@ -235,6 +254,7 @@ html[data-tone=paper] .sw[aria-pressed=true]{background:var(--ink)}
   <h3 class="t3d" id="wTitle">Geschafft!</h3>
   <div class="stars" id="wStars"></div>
   <p id="wText">Alle Pfeile sind frei.</p>
+  <div class="bill" id="wBill"></div>
   <button class="btn" id="wNextB">Weiter</button>
   <button class="btn ghost" id="wRetry">Nochmal</button>
 </div></div>
@@ -409,6 +429,7 @@ const DEF={dark:!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)')
 let save=Object.assign({},DEF);
 try{save=Object.assign({},DEF,JSON.parse(localStorage.getItem('pfeilflucht')||'{}'))}catch(e){}
 if(save.level>MAXL+1)save.level=MAXL+1;
+save.points=save.points||0;save.lifetime=save.lifetime||0;save.best=save.best||{};
 if(!save.theme)save.theme=save.dark?'dark':'auto';
 const persist=()=>{try{localStorage.setItem('pfeilflucht',JSON.stringify(save))}catch(e){}};
 
@@ -680,6 +701,7 @@ class Board{
     for(const q of this.parts){if(q.delay>0){q.delay-=dt;continue}q.life-=dt;const k=Math.max(0,q.life/q.max),X=this.ox+q.x*cs,Y=this.oy+q.y*cs;c.save();c.globalAlpha=k;
       if(q.t==='r'||q.t==='R'){c.strokeStyle=q.col;c.lineWidth=q.t==='R'?cs*.16*k:cs*.07;c.beginPath();c.arc(X,Y,cs*(q.t==='R'?.3+(1-k)*q.size:.25+(1-k)*.5),0,7);c.stroke()}
       else if(q.t==='s'){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.93;q.vy*=.93;q.rot+=dt*5;c.fillStyle=q.col;this.star(X,Y,cs*q.r*(.4+k*.9),q.rot)}
+      else if(q.t==='txt'){q.y-=dt*1.1;c.fillStyle=q.col;c.font='700 '+Math.max(12,cs*.5)+'px Fredoka,system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(q.txt,X,Y)}
       else if(q.t==='x'){c.strokeStyle=q.col;c.lineWidth=cs*.07;c.lineCap='round';for(let i=0;i<8;i++){const a=i*Math.PI/4+.4,r0=cs*(.12+(1-k)*.2),r1=cs*(.3+(1-k)*.35);
           c.beginPath();c.moveTo(X+Math.cos(a)*r0,Y+Math.sin(a)*r0);c.lineTo(X+Math.cos(a)*r1,Y+Math.sin(a)*r1);c.stroke()}}
       else{q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=3*dt;q.rot+=q.vr*dt;c.translate(X,Y);c.rotate(q.rot);c.scale(1,Math.cos(q.rot*1.7));c.fillStyle=q.col;rr(c,-cs*.12,-cs*.06,cs*.24,cs*.12,cs*.03);c.fill()}
@@ -718,16 +740,16 @@ const MOON='<svg viewBox="0 0 24 24"><path fill="currentColor" d="M20 14.5A8.5 8
 const LOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 
 function renderHome(){const tot=Object.values(save.stars).reduce((a,b)=>a+b,0);
-  $('#starTotal span').textContent=tot;$('#streak span').textContent=streak();
+  $('#starTotal span').textContent=tot;$('#ptsTotal span').textContent=fmt(save.lifetime);$('#rankChip').textContent=rankOf(save.lifetime)[1];$('#streak span').textContent=streak();
   $('#worldChip').textContent='Welt '+(Math.floor((Math.min(save.level,MAXL)-1)/WORLD)+1)+' · '+worldName(Math.floor((Math.min(save.level,MAXL)-1)/WORLD));
   $('#playSub').textContent=save.level>MAXL?'Alle Level geschafft':'Level '+save.level;
   $('#bDaily').textContent=save.daily[dayKey()]?'Tagesrätsel ✓':'Tagesrätsel'}
 function loadDemo(){home.load(genLevel(12,S.demo++*131),bpal())}
 
-function startLevel(L,daily){S.L=L;S.daily=daily||null;S.hearts=3;S.mist=0;S.combo=0;let pi,lv;
+function startLevel(L,daily){S.L=L;S.daily=daily||null;S.hearts=3;S.mist=0;S.combo=0;S.pts=0;S.arrowPts=0;S.penalty=0;S.hintUsed=0;let pi,lv;
   if(daily){const n=parseInt(daily.replace(/-/g,''),10);pi=n%PAL.length;lv=genLevel(45+new Date().getDay()*8,n)}
   else{pi=palIdx(L);lv=genLevel(L,L*7919+12345)}
-  applyPal(pi);show('sGame');game.load(lv,bpal());
+  applyPal(pi);show('sGame');game.load(lv,bpal());game.night=!!lv.night;
   $('#gTitle').textContent=daily?'Tagesrätsel':'Level '+L;
   $('#gSub').textContent=daily?new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}):worldName(Math.floor((L-1)/WORLD));
   const tips={1:'Tippe auf einen Pfeil mit freier Bahn – er gleitet hinaus.',2:'Halte einen Pfeil gedrückt, um seine Bahn zu sehen.',3:'Achtung: Ein blockierter Pfeil kostet ein Herz.',5:'Lange Pfeile folgen ihrem Kopf wie eine Schlange.'};
@@ -740,24 +762,45 @@ function startLevel(L,daily){S.L=L;S.daily=daily||null;S.hearts=3;S.mist=0;S.com
   else if(!daily&&!$('#tip').textContent&&lv.W>=13&&!save.zoomTip){$('#tip').textContent='Tipp: Mit zwei Fingern zoomen und verschieben.';save.zoomTip=1;persist()}
   hud();const b=$('#banner');b.textContent=daily?'Tagesrätsel':lv.night?'Albtraum':'Level '+L;b.classList.remove('go');void b.offsetWidth;b.classList.add('go')}
 function hud(){$('#hearts').innerHTML=[0,1,2].map(i=>'<svg class="'+(i>=S.hearts?'lost':'')+'"><use href="#heart"/></svg>').join('');
-  $('#prog').style.width=(100*(1-game.left()/game.total))+'%';$('#hintN').textContent=save.hints}
+  $('#prog').style.width=(100*(1-game.left()/game.total))+'%';$('#hintN').textContent=save.hints;scoreUI()}
 
 const home=new Board($('#cvHome'),true),game=new Board($('#cvGame'),false);
 game.cb.view=()=>$('#bFit').classList.toggle('on',game.zoomed());
 $('#bFit').onclick=()=>{game.layout();SND.ui()};
 home.cb.empty=()=>loadDemo();
 const PRAISE={6:'Schön',12:'Super',20:'Fantastisch',30:'Meisterhaft'};
+/* ---------- Punkte ---------- */
+const RANKS=[[0,'Anfänger'],[2000,'Spurenleser'],[6000,'Pfadfinder'],[15000,'Knotenlöser'],[35000,'Pfeilmeister'],[70000,'Labyrinth-Profi'],[120000,'Labyrinth-Legende']];
+const rankOf=p=>{let r=RANKS[0];for(const x of RANKS)if(p>=x[0])r=x;return r};
+const fmt=n=>Math.round(n).toLocaleString('de-DE');
+const mult=()=>Math.min(4,1+Math.floor(S.combo/5)*.5);
+const lvMul=()=>S.daily||game.night?2:1;
+function scoreUI(){$('#gPts').textContent=fmt(S.pts);const m=mult();const e=$('#gMult');e.textContent='×'+(m%1?m.toFixed(1).replace('.',','):m);e.classList.toggle('hot',m>1);
+  const b=S.daily?0:(save.best[S.L]||0);$('#gBest').textContent=b?'Rekord '+fmt(b):''}
 const hx=a=>((a.cells[a.cells.length-1]%game.W)+.5)/game.W;
-game.cb.exit=a=>{SND.exit(S.combo,hx(a),a.dir);a.note=S.combo;S.combo++;vib(8);hud();
+game.cb.exit=a=>{SND.exit(S.combo,hx(a),a.dir);a.note=S.combo;S.combo++;vib(8);
+  const p=Math.round((10+a.cells.length*3)*mult()*lvMul());S.pts+=p;S.arrowPts+=p;const h=a.cells[a.cells.length-1];
+  game.parts.push({t:'txt',txt:'+'+p,x:h%game.W+.5,y:(h/game.W|0)+.2,life:.8,max:.8,col:mult()>1?game.pal.acc:game.pal.mono});hud();
   if(PRAISE[S.combo]){const e=$('#combo');e.textContent=PRAISE[S.combo];e.classList.remove('go');void e.offsetWidth;e.classList.add('go')}};
 game.cb.edge=a=>SND.edge(a.note||0,hx(a));
-game.cb.block=a=>{S.hearts--;S.mist++;S.combo=0;SND.block(hx(a));vib([25,40,25]);hud();
+game.cb.block=a=>{S.hearts--;S.mist++;S.combo=0;SND.block(hx(a));vib([25,40,25]);
+  const pen=Math.min(S.pts,50*lvMul());S.pts-=pen;S.penalty+=pen;const hb=a.cells[a.cells.length-1];
+  if(pen)game.parts.push({t:'txt',txt:'−'+pen,x:hb%game.W+.5,y:(hb/game.W|0)+.2,life:.9,max:.9,col:'#e5484d'});hud();
   const gw=$('#gWrap');gw.classList.remove('hurt');void gw.offsetWidth;gw.classList.add('hurt');
   const h=$('#hearts').children[S.hearts];if(h)h.classList.add('pop');$('#hearts').classList.remove('shake');void $('#hearts').offsetWidth;$('#hearts').classList.add('shake');
   if(S.hearts<=0){game.locked=true;setTimeout(()=>{SND.lose();ov('oLose',true)},750)}};
 game.cb.clear=()=>{game.locked=true;setTimeout(()=>{game.burst();SND.win()},300);setTimeout(win,700)};
 
 function win(){const st=3-Math.min(2,S.mist);let msg;
+  const m=lvMul(),base=Math.round((100+(S.daily?60:Math.min(S.L,200))*5)*m),perf=S.mist?0:Math.round(base*.5),nohint=S.hintUsed?0:100*m,total=S.pts+base+perf+nohint;
+  const prev=S.daily?0:(save.best[S.L]||0),rec=!S.daily&&total>prev;
+  // nur Verbesserungen zählen zum Gesamtstand, damit Wiederholen nicht ausgenutzt wird
+  const gain=S.daily?(save.daily[S.daily]?0:total):Math.max(0,total-prev);
+  save.points+=gain;save.lifetime+=gain;if(rec)save.best[S.L]=total;
+  const row=(k,v,c)=>'<div'+(c?' class="'+c+'"':'')+'><span>'+k+'</span><b>'+v+'</b></div>';
+  $('#wBill').innerHTML=row('Pfeile',fmt(S.arrowPts))+(S.penalty?row('Fehler','−'+fmt(S.penalty),'neg'):'')+row('Level-Bonus'+(m>1?' ×2':''),fmt(base))+
+    (perf?row('Perfekt',fmt(perf)):'')+(nohint?row('Ohne Tipp',fmt(nohint)):'')+row('Gesamt',fmt(total),'sum')+
+    (rec&&prev?'<div class="rec">Neuer Rekord! +'+fmt(gain)+' Punkte</div>':gain?'<div class="rec">+'+fmt(gain)+' Punkte</div>':'<div class="rec dim">Rekord '+fmt(prev)+' nicht geschlagen</div>');
   if(S.daily){const first=!save.daily[S.daily];save.daily[S.daily]=Math.max(save.daily[S.daily]||0,st);if(first)save.hints++;
     msg=first?'Tagesrätsel gelöst! +1 Tipp · Serie: '+streak()+' Tage':'Tagesrätsel erneut gelöst.'}
   else{save.stars[S.L]=Math.max(save.stars[S.L]||0,st);let bonus=false;
@@ -800,6 +843,7 @@ $('#bRestart').onclick=click(()=>{ov('oWin',false);startLevel(S.L,S.daily)});
 $('#bHint').onclick=()=>{ac();if(game.locked)return;const f=game.freeArrow();if(!f)return;
   if(game.hint>=0&&game.arrows[game.hint].alive)return toast('Der leuchtende Pfeil hat freie Bahn.');
   if(save.hints<=0)return toast('Keine Tipps übrig – alle 4 Level gibt es einen neuen.');
+  S.hintUsed=1;
   save.hints--;persist();game.hint=f.id;game.focus(f);SND.hint();vib(10);hud()};
 $('#wNextB').onclick=click(()=>{ov('oWin',false);if(S.daily||S.L>=MAXL)show('sHome');else startLevel(S.L+1)});
 $('#wRetry').onclick=click(()=>{ov('oWin',false);startLevel(S.L,S.daily)});
