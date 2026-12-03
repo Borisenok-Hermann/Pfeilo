@@ -239,6 +239,13 @@ html[data-tone=terminal] .homebtns .btn.ghost{font-size:12px;letter-spacing:.02e
 html[data-tone=paper] .statpill{border-radius:255px 15px 225px 15px/15px 225px 15px 255px}
 html[data-tone=paper] .homebtns .btn.ghost{font-size:17px}
 @media (max-width:360px){.homebtns .btn.ghost{font-size:13px}html[data-tone=terminal] .homebtns .btn.ghost{font-size:11px}}
+.ver{margin-top:4px;font-size:13px;color:var(--sub)}
+.vlink{background:none;border:0;padding:8px 2px;color:var(--acc);font:inherit;font-weight:600;min-height:36px}
+.news{text-align:left;max-height:55vh;overflow-y:auto;margin:6px 0 4px}
+.nv{padding:10px 2px;border-bottom:1px solid var(--line)}.nv:last-child{border-bottom:0}
+.nh{display:flex;justify-content:space-between;align-items:baseline}.nh small{color:var(--sub);font-size:12.5px}
+.nv ul{margin:6px 0 0;padding-left:18px;color:var(--sub);font-size:14.5px}.nv li{margin:2px 0}
+html[data-tone=terminal] .news,html[data-tone=terminal] .ver{font-family:ui-monospace,Menlo,monospace}
 </style>
 </head>
 <body>
@@ -344,6 +351,7 @@ html[data-tone=paper] .homebtns .btn.ghost{font-size:17px}
   <div class="tg">Vibration <button class="sw" id="tVib" aria-label="Vibration"></button></div>
   <button class="btn" id="sClose">Fertig</button>
   <button class="link" id="sReset">Fortschritt zurücksetzen</button>
+  <div class="ver"><span id="verTxt"></span> · <button class="vlink" id="bNews">Neuigkeiten</button></div>
 </div></div>
 
 <div class="ov" id="oConfirm"><div class="card">
@@ -351,6 +359,12 @@ html[data-tone=paper] .homebtns .btn.ghost{font-size:17px}
   <p>Alle Level, Sterne und Tipps werden gelöscht.</p>
   <button class="btn" id="cYes" style="background:#e5484d;color:#fff">Ja, zurücksetzen</button>
   <button class="btn ghost" id="cNo">Abbrechen</button>
+</div></div>
+
+<div class="ov" id="oNews"><div class="card">
+  <h3 class="t3d" id="nTitle">Neuigkeiten</h3>
+  <div class="news" id="newsList"></div>
+  <button class="btn" id="nClose">Weiter</button>
 </div></div>
 
 <div class="toast" id="toast"></div>
@@ -861,6 +875,25 @@ const home=new Board($('#cvHome'),true),game=new Board($('#cvGame'),false);
 game.cb.view=()=>$('#bFit').classList.toggle('on',game.zoomed());
 $('#bFit').onclick=()=>{game.layout();SND.ui()};
 home.cb.empty=()=>loadDemo();
+/* ---------- Version ---------- */
+const VERSION='2.3.0';
+const CHANGES=[
+ ['2.3.0','03.12.2026',['Versionsnummer in den Einstellungen','Neuigkeiten nach jedem Update']],
+ ['2.2.0','03.12.2026',['Schlanke Leiste für Punkte, Sterne und Serie','Mehr Platz unter der iPhone-Statusleiste','Menüknöpfe passen im Terminal-Design']],
+ ['2.1.0','02.12.2026',['Sammlung mit Pfeil-Stilen: Kreide, Neon, Pixel, Gold','18 Erfolge mit Pokalvitrine','Statistik und Punkte teilen']],
+ ['2.0.0','01.12.2026',['Punktesystem mit Kombo bis ×4','Rekord pro Level und Ränge']],
+ ['1.9.0','01.12.2026',['Papier-Design wie echtes Papier: Karopapier und Füller-Pfeile','Kopfzeile nicht mehr unter der Statusleiste']],
+ ['1.8.0','30.11.2026',['Terminal-Design wie bei Fixora mit Retro-Sounds']],
+ ['1.7.0','30.11.2026',['Level deutlich schwerer: weniger freie Pfeile pro Zug']],
+ ['1.6.0','30.11.2026',['Level in Formen: Herz, Stern, Krone und mehr','Albtraum-Level, Zoom, Pfadhilfen','Designs Auto, Hell, Dunkel, Papier, Salbei']],
+ ['1.5.0','30.11.2026',['Neuer Name Pfeilo, App-Icon, offline spielbar','200 große Level']],
+ ['1.4.0','29.11.2026',['Schlichtes Design mit Hell und Dunkel']],
+ ['1.0.0','29.11.2026',['Erste Version']]];
+function showNews(onlyNew){const from=onlyNew?save.seenVersion:null,list=CHANGES.filter(c=>!from||cmpV(c[0],from)>0);
+  $('#nTitle').textContent=onlyNew?'Neu in Version '+VERSION:'Neuigkeiten';
+  $('#newsList').innerHTML=list.map(([v,d,items])=>'<div class="nv"><div class="nh"><b>Version '+v+'</b><small>'+d+'</small></div><ul>'+items.map(i=>'<li>'+i+'</li>').join('')+'</ul></div>').join('');
+  ov('oNews',true)}
+const cmpV=(a,b)=>{const x=a.split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)-(y[i]||0)}return 0};
 const PRAISE={6:'Schön',12:'Super',20:'Fantastisch',30:'Meisterhaft'};
 /* ---------- Punkte ---------- */
 const STYLES=[['std','Standard',0,'Passt sich dem Design an'],['kreide','Kreide',5000,'Wie auf der Schultafel'],['neon','Neon',15000,'Leuchtende Röhren in allen Farben'],['pixel','Pixel',35000,'Kantig wie ein 8-Bit-Spiel'],['gold','Gold',70000,'Glänzend mit Funkeln']];
@@ -1004,7 +1037,7 @@ $('#wNextB').onclick=click(()=>{ov('oWin',false);if(S.daily||S.L>=MAXL)show('sHo
 $('#wRetry').onclick=click(()=>{ov('oWin',false);startLevel(S.L,S.daily)});
 $('#lRetry').onclick=click(()=>{ov('oLose',false);startLevel(S.L,S.daily)});
 $('#lHome').onclick=click(()=>{ov('oLose',false);show('sHome')});
-const syncSet=()=>{document.querySelectorAll('#themeSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===save.theme));$('#tGuide').setAttribute('aria-pressed',!!save.guides);$('#tSound').setAttribute('aria-pressed',save.sound);$('#tMusic').setAttribute('aria-pressed',save.music);$('#tVib').setAttribute('aria-pressed',save.vib)};
+const syncSet=()=>{$('#verTxt').textContent='Pfeilo '+VERSION;document.querySelectorAll('#themeSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===save.theme));$('#tGuide').setAttribute('aria-pressed',!!save.guides);$('#tSound').setAttribute('aria-pressed',save.sound);$('#tMusic').setAttribute('aria-pressed',save.music);$('#tVib').setAttribute('aria-pressed',save.vib)};
 $('#bSet').onclick=click(()=>{syncSet();ov('oSet',true)});
 $('#themeSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;save.theme=b.dataset.t;persist();syncSet();applyPal(S.pi);loadDemo();
   if(game.W){game.pal=bpal();game.arrows.forEach(a=>a.col=game.pal.mono)}SND.ui()};
@@ -1013,6 +1046,8 @@ $('#tSound').onclick=()=>{save.sound=!save.sound;persist();syncSet();ac();SND.ui
 $('#tMusic').onclick=()=>{save.music=!save.music;persist();syncSet();ac();SND.ui()};
 $('#tVib').onclick=()=>{save.vib=!save.vib;persist();syncSet();vib(15)};
 $('#sClose').onclick=click(()=>ov('oSet',false));
+$('#bNews').onclick=()=>{ov('oSet',false);showNews(false);SND.ui()};
+$('#nClose').onclick=()=>{ov('oNews',false);SND.ui()};
 $('#sReset').onclick=()=>{ov('oSet',false);ov('oConfirm',true)};
 $('#cNo').onclick=()=>ov('oConfirm',false);
 $('#cYes').onclick=()=>{save=JSON.parse(JSON.stringify(DEF));persist();ov('oConfirm',false);show('sHome');toast('Fortschritt zurückgesetzt.')};
@@ -1020,6 +1055,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.screen!=='sHome')
 document.addEventListener('pointerdown',()=>ac(),{once:true});
 
 applyPal(palIdx(Math.min(save.level,MAXL)));loadDemo();show('sHome');
+if(save.seenVersion!==VERSION){const old=save.seenVersion||(save.level>1?'2.2.0':null);if(old&&cmpV(VERSION,old)>0){save.seenVersion=old;setTimeout(()=>showNews(true),700)}save.seenVersion=VERSION;persist()}
 let last=0;
 function loop(ts){const dt=Math.min(.05,(ts-(last||ts))/1000);last=ts;
   if(S.screen==='sHome')home.frame(dt);else if(S.screen==='sGame')game.frame(dt);requestAnimationFrame(loop)}
