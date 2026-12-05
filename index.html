@@ -346,6 +346,7 @@ html[data-tone=terminal] .news,html[data-tone=terminal] .ver{font-family:ui-mono
   <h3 class="t3d">Einstellungen</h3>
   <div class="tg tgcol">Design<div class="seg" id="themeSeg"><button data-t="auto">Auto</button><button data-t="light">Hell</button><button data-t="dark">Dunkel</button><button data-t="paper">Papier</button><button data-t="sage">Salbei</button><button data-t="term">Terminal ▮</button></div></div>
   <div class="tg">Pfadhilfen <button class="sw" id="tGuide" aria-label="Pfadhilfen"></button></div>
+  <div class="tg tgcol">Sieg-Sound<div class="seg" id="winSeg"><button data-w="auto">Auto</button><button data-w="harfe">Harfe</button><button data-w="glocken">Glocken</button><button data-w="fanfare">Fanfare</button><button data-w="8bit">8-Bit</button><button data-w="alt">Alt</button></div></div>
   <div class="tg">Effekte <button class="sw" id="tSound" aria-label="Soundeffekte"></button></div>
   <div class="tg">Musik <button class="sw" id="tMusic" aria-label="Musik"></button></div>
   <div class="tg">Vibration <button class="sw" id="tVib" aria-label="Vibration"></button></div>
@@ -570,6 +571,29 @@ const TSND={
   ui(){kclick(AU.ctx.currentTime,.14,0)},
   hint(){const t=AU.ctx.currentTime;blip(1760,0,t,.05,.05,'square',0);blip(2349,0,t+.08,.06,.05,'square',0)},
   hold(){kclick(AU.ctx.currentTime,.08,0)}};
+/* ---------- Sieg-Klänge ---------- */
+const mt=m=>440*Math.pow(2,(m-69)/12);
+function harp(f,t,v,pan){const lp=AU.ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(f*8,t);lp.frequency.exponentialRampToValueAtTime(f*2,t+.8);
+  lp.connect(vca(t,.004,v,1.6,AU.sfx,pan,1));osc('triangle',f,t,1.7,lp);osc('sine',f*2,t,.6,vca(t,.003,v*.25,.4,AU.sfx,pan,1))}
+function padSwell(fs,t,v,dur){fs.forEach((f,i)=>{const g=AU.ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.35);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  const lp=AU.ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1800;lp.connect(g);g.connect(AU.sfx);g.connect(AU.rev);
+  osc('sine',f,t,dur+.1,lp);const o2=osc('sine',f*1.003,t,dur+.1,lp)})}
+function brass(f,t,dur,v,pan){const lp=AU.ctx.createBiquadFilter();lp.type='lowpass';lp.Q.value=2;lp.frequency.setValueAtTime(350,t);lp.frequency.linearRampToValueAtTime(2600,t+.06);lp.frequency.exponentialRampToValueAtTime(1200,t+dur);
+  const g=AU.ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.04);g.gain.setValueAtTime(v*.8,t+dur*.7);g.gain.exponentialRampToValueAtTime(.0001,t+dur+.25);
+  lp.connect(g);let n=g;if(pan&&AU.ctx.createStereoPanner){const p=AU.ctx.createStereoPanner();p.pan.value=pan;g.connect(p);n=p}n.connect(AU.sfx);n.connect(AU.rev);
+  osc('sawtooth',f,t,dur+.3,lp);osc('sawtooth',f*1.006,t,dur+.3,lp)}
+const WINS={
+  harfe(){const t=AU.ctx.currentTime;[60,64,67,72,76,79,84].forEach((m,i)=>harp(mt(m),t+i*.045,.16,(i/6)*1.2-.6));
+    padSwell([mt(48),mt(55),mt(64),mt(67)],t+.25,.05,1.8);harp(mt(88),t+.55,.07,.3);harp(mt(91),t+.7,.05,-.3)},
+  glocken(){const t=AU.ctx.currentTime;[84,88,91].forEach((m,i)=>bell(mt(m),t+i*.11,.14,(i-1)*.5));bell(mt(96),t+.42,.12,0);
+    for(let i=0;i<8;i++)bell(mt([96,100,103,108][i%4]),t+.5+i*.07,.035,Math.random()-.5);swish(t+.4,1.2,-.6,.6,.025)},
+  fanfare(){const t=AU.ctx.currentTime;brass(mt(67),t,.11,.09,-.2);brass(mt(67),t+.14,.11,.09,.2);brass(mt(72),t+.28,.65,.1,0);
+    brass(mt(76),t+.28,.65,.06,-.3);brass(mt(79),t+.28,.65,.06,.3);padSwell([mt(48),mt(60)],t+.28,.04,1.2)},
+  '8bit'(){const t=AU.ctx.currentTime;[72,76,79,84].forEach((m,i)=>blip(mt(m),0,t+i*.07,.08,.11,'square',0));
+    const o=blip(mt(84),0,t+.3,.45,.11,'square',0),l=AU.ctx.createOscillator(),lg=AU.ctx.createGain();l.frequency.value=9;lg.gain.value=14;l.connect(lg).connect(o.frequency);l.start(t+.3);l.stop(t+.8);
+    blip(mt(88),0,t+.3,.45,.08,'square',0);blip(mt(48),0,t+.3,.4,.1,'triangle',0)},
+  alt(){SND.winOld()}};
+function playWin(k){if(!ac())return;if(k==='auto')k=isTerm()?'8bit':'harfe';(WINS[k]||WINS.harfe)()}
 const SND={
   ok:()=>save.sound&&ac(),
   // schlichtes „Pffzsch“: kurzer Luftstoß + Zischen, ohne Töne
@@ -582,7 +606,8 @@ const SND={
       g.gain.setValueAtTime(0,t+.02);g.gain.linearRampToValueAtTime(.16,t+.06);g.gain.exponentialRampToValueAtTime(.0001,t+.3);hp.connect(bp).connect(g);route(g);noise(t+.02,.3,hp)}},
   edge(){},
   block(x){if(!this.ok())return;if(isTerm())return TSND.block(x);const t=AU.ctx.currentTime;tock(t,x*1.6-.8);marimba(NOTE(0)/4,t+.04,.22,0)},
-  win(){if(!this.ok())return;if(isTerm())return TSND.win();const t=AU.ctx.currentTime;for(let i=0;i<9;i++)marimba(NOTE(i),t+i*.065,.2,(i/8)*1.2-.6);
+  win(){if(!this.ok())return;return playWin(save.winSound||'auto')},
+  winOld(){if(!this.ok())return;if(isTerm())return TSND.win();const t=AU.ctx.currentTime;for(let i=0;i<9;i++)marimba(NOTE(i),t+i*.065,.2,(i/8)*1.2-.6);
     [5,7,9].forEach(n=>bell(NOTE(n),t+.62,.05,0));swish(t+.5,1,-.5,.5,.03)},
   star(n){if(!this.ok())return;if(isTerm())return TSND.star(n);const t=AU.ctx.currentTime;bell(NOTE(7+n*2),t,.09,(n-1)*.5);marimba(NOTE(7+n*2),t,.12,(n-1)*.5)},
   lose(){if(!this.ok())return;if(isTerm())return TSND.lose();const t=AU.ctx.currentTime;[4,3,1,0].forEach((n,i)=>marimba(NOTE(n)/2,t+i*.22,.24,0))},
@@ -876,8 +901,9 @@ game.cb.view=()=>$('#bFit').classList.toggle('on',game.zoomed());
 $('#bFit').onclick=()=>{game.layout();SND.ui()};
 home.cb.empty=()=>loadDemo();
 /* ---------- Version ---------- */
-const VERSION='2.3.0';
+const VERSION='2.4.0';
 const CHANGES=[
+ ['2.4.0','05.12.2026',['Neue Sieg-Klänge: Harfe, Glocken, Fanfare, 8-Bit','Sieg-Sound in den Einstellungen wählbar, mit Vorhören']],
  ['2.3.0','03.12.2026',['Versionsnummer in den Einstellungen','Neuigkeiten nach jedem Update']],
  ['2.2.0','03.12.2026',['Schlanke Leiste für Punkte, Sterne und Serie','Mehr Platz unter der iPhone-Statusleiste','Menüknöpfe passen im Terminal-Design']],
  ['2.1.0','02.12.2026',['Sammlung mit Pfeil-Stilen: Kreide, Neon, Pixel, Gold','18 Erfolge mit Pokalvitrine','Statistik und Punkte teilen']],
@@ -1037,7 +1063,7 @@ $('#wNextB').onclick=click(()=>{ov('oWin',false);if(S.daily||S.L>=MAXL)show('sHo
 $('#wRetry').onclick=click(()=>{ov('oWin',false);startLevel(S.L,S.daily)});
 $('#lRetry').onclick=click(()=>{ov('oLose',false);startLevel(S.L,S.daily)});
 $('#lHome').onclick=click(()=>{ov('oLose',false);show('sHome')});
-const syncSet=()=>{$('#verTxt').textContent='Pfeilo '+VERSION;document.querySelectorAll('#themeSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===save.theme));$('#tGuide').setAttribute('aria-pressed',!!save.guides);$('#tSound').setAttribute('aria-pressed',save.sound);$('#tMusic').setAttribute('aria-pressed',save.music);$('#tVib').setAttribute('aria-pressed',save.vib)};
+const syncSet=()=>{document.querySelectorAll('#winSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.w===(save.winSound||'auto')));$('#verTxt').textContent='Pfeilo '+VERSION;document.querySelectorAll('#themeSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===save.theme));$('#tGuide').setAttribute('aria-pressed',!!save.guides);$('#tSound').setAttribute('aria-pressed',save.sound);$('#tMusic').setAttribute('aria-pressed',save.music);$('#tVib').setAttribute('aria-pressed',save.vib)};
 $('#bSet').onclick=click(()=>{syncSet();ov('oSet',true)});
 $('#themeSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;save.theme=b.dataset.t;persist();syncSet();applyPal(S.pi);loadDemo();
   if(game.W){game.pal=bpal();game.arrows.forEach(a=>a.col=game.pal.mono)}SND.ui()};
@@ -1046,6 +1072,7 @@ $('#tSound').onclick=()=>{save.sound=!save.sound;persist();syncSet();ac();SND.ui
 $('#tMusic').onclick=()=>{save.music=!save.music;persist();syncSet();ac();SND.ui()};
 $('#tVib').onclick=()=>{save.vib=!save.vib;persist();syncSet();vib(15)};
 $('#sClose').onclick=click(()=>ov('oSet',false));
+$('#winSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;save.winSound=b.dataset.w;persist();syncSet();if(save.sound)playWin(save.winSound);else toast('Effekte sind ausgeschaltet.')};
 $('#bNews').onclick=()=>{ov('oSet',false);showNews(false);SND.ui()};
 $('#nClose').onclick=()=>{ov('oNews',false);SND.ui()};
 $('#sReset').onclick=()=>{ov('oSet',false);ov('oConfirm',true)};
