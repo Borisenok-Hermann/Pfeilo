@@ -524,7 +524,7 @@ const persist=()=>{try{localStorage.setItem('pfeilflucht',JSON.stringify(save))}
 
 /* ---------- Audio-Engine ---------- */
 const AU={};
-function ac(){if(!save.sound&&!save.music)return null;try{if(!AU.ctx){const C=new(window.AudioContext||window.webkitAudioContext)();AU.ctx=C;
+function ac(){if(!save.sound&&!save.music)return null;try{if(AU.ctx&&AU.ctx.state==='closed')resetAudio();if(!AU.ctx){const C=new(window.AudioContext||window.webkitAudioContext)();AU.ctx=C;
     const comp=C.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=3;comp.connect(C.destination);
     AU.master=C.createGain();AU.master.gain.value=.95;AU.master.connect(comp);
     AU.sfx=C.createGain();AU.sfx.connect(AU.master);AU.mus=C.createGain();AU.mus.gain.value=.5;AU.mus.connect(AU.master);
@@ -532,7 +532,14 @@ function ac(){if(!save.sound&&!save.music)return null;try{if(!AU.ctx){const C=ne
     for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.8)}
     AU.rev.buffer=ir;const lp=C.createBiquadFilter();lp.type='lowpass';lp.frequency.value=4500;const wet=C.createGain();wet.gain.value=.3;AU.rev.connect(lp).connect(wet).connect(AU.master);
     AU.nb=C.createBuffer(1,C.sampleRate*2,C.sampleRate);const d=AU.nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
-  if(AU.ctx.state==='suspended')AU.ctx.resume()}catch(e){return null}return AU.ctx}
+  // iOS meldet nach dem Hintergrund 'suspended' ODER 'interrupted' – beides wieder anwerfen
+  if(AU.ctx.state!=='running'){const p=AU.ctx.resume();if(p&&p.catch)p.catch(()=>{});unlockAudio()}}catch(e){return null}return AU.ctx}
+function unlockAudio(){try{const C=AU.ctx,b=C.createBuffer(1,1,22050),s=C.createBufferSource();s.buffer=b;s.connect(C.destination);s.start(0)}catch(e){}}
+function resetAudio(){try{if(AU.ctx&&AU.ctx.state!=='closed'){const p=AU.ctx.close();if(p&&p.catch)p.catch(()=>{})}}catch(e){}for(const k in AU)delete AU[k];MUS.next=0}
+let audioFails=0;
+function wakeAudio(){if(!AU.ctx){ac();return}if(AU.ctx.state==='running'){audioFails=0;return}ac();
+  // bleibt der Ton nach einer Berührung weiter stumm, Audio komplett neu aufbauen (hilft bei iOS-Unterbrechungen)
+  setTimeout(()=>{if(AU.ctx&&AU.ctx.state!=='running'&&++audioFails>=1){resetAudio();ac();audioFails=0}},350)}
 function vca(t,a,peak,dec,bus,pan,wet){const C=AU.ctx,g=C.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+dec);
   let n=g;if(pan&&C.createStereoPanner){const p=C.createStereoPanner();p.pan.value=Math.max(-1,Math.min(1,pan));g.connect(p);n=p}
   n.connect(bus||AU.sfx);if(wet)n.connect(AU.rev);return g}
@@ -901,8 +908,9 @@ game.cb.view=()=>$('#bFit').classList.toggle('on',game.zoomed());
 $('#bFit').onclick=()=>{game.layout();SND.ui()};
 home.cb.empty=()=>loadDemo();
 /* ---------- Version ---------- */
-const VERSION='2.4.0';
+const VERSION='2.4.1';
 const CHANGES=[
+ ['2.4.1','12.12.2026',['Ton kommt nach dem Zurückkehren aus dem Hintergrund wieder']],
  ['2.4.0','05.12.2026',['Neue Sieg-Klänge: Harfe, Glocken, Fanfare, 8-Bit','Sieg-Sound in den Einstellungen wählbar, mit Vorhören']],
  ['2.3.0','03.12.2026',['Versionsnummer in den Einstellungen','Neuigkeiten nach jedem Update']],
  ['2.2.0','03.12.2026',['Schlanke Leiste für Punkte, Sterne und Serie','Mehr Platz unter der iPhone-Statusleiste','Menüknöpfe passen im Terminal-Design']],
@@ -1079,7 +1087,10 @@ $('#sReset').onclick=()=>{ov('oSet',false);ov('oConfirm',true)};
 $('#cNo').onclick=()=>ov('oConfirm',false);
 $('#cYes').onclick=()=>{save=JSON.parse(JSON.stringify(DEF));persist();ov('oConfirm',false);show('sHome');toast('Fortschritt zurückgesetzt.')};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.screen!=='sHome'){document.querySelectorAll('.ov.on').forEach(o=>o.classList.remove('on'));show('sHome')}});
-document.addEventListener('pointerdown',()=>ac(),{once:true});
+document.addEventListener('pointerdown',wakeAudio,{passive:true});
+document.addEventListener('touchend',wakeAudio,{passive:true});
+document.addEventListener('visibilitychange',()=>{if(!AU.ctx)return;if(document.hidden){const p=AU.ctx.suspend&&AU.ctx.suspend();if(p&&p.catch)p.catch(()=>{})}else{MUS.next=0;ac()}});
+addEventListener('pageshow',()=>{if(AU.ctx){MUS.next=0;ac()}});
 
 applyPal(palIdx(Math.min(save.level,MAXL)));loadDemo();show('sHome');
 if(save.seenVersion!==VERSION){const old=save.seenVersion||(save.level>1?'2.2.0':null);if(old&&cmpV(VERSION,old)>0){save.seenVersion=old;setTimeout(()=>showNews(true),700)}save.seenVersion=VERSION;persist()}
