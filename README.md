@@ -15,4 +15,4 @@ Auf dem iPhone in Safari öffnen → Teilen → „Zum Home-Bildschirm“.
 
 © 2026 Dennis Hermann. **Alle Rechte vorbehalten** – siehe `LICENSE`. Der Code darf ohne schriftliche Erlaubnis nicht kopiert, verändert, weitergegeben oder verkauft werden. Spielen ist kostenlos erlaubt.
 
-Gefällt dir Pfeilo? Über einen Kaffee freue ich mich: https://www.paypal.biz/DennisHermann
+Gefällt dir Pfeilo? Über einen Kaffee freue ich mich: https://buymeacoffee.com/borisenok
