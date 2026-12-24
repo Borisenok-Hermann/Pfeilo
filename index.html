@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- (c) 2026 Dennis Hermann, Hermann's Repair, Bremen. Alle Rechte vorbehalten. Nutzung, Kopie oder Weitergabe nur mit schriftlicher Erlaubnis. -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -246,6 +247,15 @@ html[data-tone=paper] .homebtns .btn.ghost{font-size:17px}
 .nh{display:flex;justify-content:space-between;align-items:baseline}.nh small{color:var(--sub);font-size:12.5px}
 .nv ul{margin:6px 0 0;padding-left:18px;color:var(--sub);font-size:14.5px}.nv li{margin:2px 0}
 html[data-tone=terminal] .news,html[data-tone=terminal] .ver{font-family:ui-monospace,Menlo,monospace}
+.about{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.abtn{display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px!important;min-height:48px;padding:8px 6px!important;text-decoration:none;white-space:nowrap}
+.abtn svg{width:18px;height:18px;flex:none}
+.ov .card{max-height:calc(100dvh - 32px);overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.ov .card::-webkit-scrollbar{display:none}
+.donate-note{margin:8px 0 0!important;font-size:12.5px;color:var(--sub)}
+.copy{margin-top:2px;font-size:12px;color:var(--sub)}
+html[data-tone=terminal] .abtn{font-size:11.5px!important;letter-spacing:.02em}
+html[data-tone=terminal] .copy,html[data-tone=terminal] .donate-note{font-family:ui-monospace,Menlo,monospace}
 </style>
 </head>
 <body>
@@ -351,8 +361,14 @@ html[data-tone=terminal] .news,html[data-tone=terminal] .ver{font-family:ui-mono
   <div class="tg">Musik <button class="sw" id="tMusic" aria-label="Musik"></button></div>
   <div class="tg">Vibration <button class="sw" id="tVib" aria-label="Vibration"></button></div>
   <button class="btn" id="sClose">Fertig</button>
+  <div class="about">
+    <button class="btn ghost abtn" id="bRecommend"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Weiterempfehlen</button>
+    <a class="btn ghost abtn" id="bDonate" href="https://www.paypal.biz/DennisHermann" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 9h1.5a2.5 2.5 0 0 1 0 5H17M8 3v2M12 3v2"/></svg>Unterstützen</a>
+  </div>
+  <p class="donate-note">Pfeilo ist kostenlos und ohne Werbung. Wenn es dir gefällt, freue ich mich über einen Kaffee.</p>
   <button class="link" id="sReset">Fortschritt zurücksetzen</button>
   <div class="ver"><span id="verTxt"></span> · <button class="vlink" id="bNews">Neuigkeiten</button></div>
+  <div class="copy">© 2026 Dennis Hermann · Alle Rechte vorbehalten</div>
 </div></div>
 
 <div class="ov" id="oConfirm"><div class="card">
@@ -908,8 +924,9 @@ game.cb.view=()=>$('#bFit').classList.toggle('on',game.zoomed());
 $('#bFit').onclick=()=>{game.layout();SND.ui()};
 home.cb.empty=()=>loadDemo();
 /* ---------- Version ---------- */
-const VERSION='2.4.1';
+const VERSION='2.5.0';
 const CHANGES=[
+ ['2.5.0','24.12.2026',['Neu in den Einstellungen: Weiterempfehlen und Pfeilo unterstützen (Spende)','Rechte-Hinweis: © 2026 Dennis Hermann · Alle Rechte vorbehalten']],
  ['2.4.1','12.12.2026',['Ton kommt nach dem Zurückkehren aus dem Hintergrund wieder']],
  ['2.4.0','05.12.2026',['Neue Sieg-Klänge: Harfe, Glocken, Fanfare, 8-Bit','Sieg-Sound in den Einstellungen wählbar, mit Vorhören']],
  ['2.3.0','03.12.2026',['Versionsnummer in den Einstellungen','Neuigkeiten nach jedem Update']],
@@ -1081,6 +1098,10 @@ $('#tMusic').onclick=()=>{save.music=!save.music;persist();syncSet();ac();SND.ui
 $('#tVib').onclick=()=>{save.vib=!save.vib;persist();syncSet();vib(15)};
 $('#sClose').onclick=click(()=>ov('oSet',false));
 $('#winSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;save.winSound=b.dataset.w;persist();syncSet();if(save.sound)playWin(save.winSound);else toast('Effekte sind ausgeschaltet.')};
+$('#bRecommend').onclick=async()=>{ac();SND.ui();const text='Probier mal Pfeilo – ein ruhiges Pfeil-Rätsel, kostenlos und ohne Werbung: '+SHARE_URL;
+  try{if(navigator.share){await navigator.share({title:'Pfeilo',text:'Probier mal Pfeilo – ein ruhiges Pfeil-Rätsel, kostenlos und ohne Werbung.',url:SHARE_URL});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(text);toast('Link kopiert – jetzt z. B. in WhatsApp einfügen.')}catch(e){toast(SHARE_URL)}};
+$('#bDonate').onclick=()=>{ac();SND.ui()};
 $('#bNews').onclick=()=>{ov('oSet',false);showNews(false);SND.ui()};
 $('#nClose').onclick=()=>{ov('oNews',false);SND.ui()};
 $('#sReset').onclick=()=>{ov('oSet',false);ov('oConfirm',true)};

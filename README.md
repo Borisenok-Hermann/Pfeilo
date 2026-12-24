@@ -10,3 +10,9 @@ Ein ruhiges Pfeil-Rätsel für iPhone und Browser. Tippe Pfeile an, die freie Ba
 **Spielen:** https://borisenok-hermann.github.io/Pfeilo/
 
 Auf dem iPhone in Safari öffnen → Teilen → „Zum Home-Bildschirm“.
+
+## Rechte
+
+© 2026 Dennis Hermann. **Alle Rechte vorbehalten** – siehe `LICENSE`. Der Code darf ohne schriftliche Erlaubnis nicht kopiert, verändert, weitergegeben oder verkauft werden. Spielen ist kostenlos erlaubt.
+
+Gefällt dir Pfeilo? Über einen Kaffee freue ich mich: https://www.paypal.biz/DennisHermann
