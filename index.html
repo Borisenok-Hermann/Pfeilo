@@ -252,6 +252,7 @@ html[data-tone=terminal] .news,html[data-tone=terminal] .ver{font-family:ui-mono
 .abtn svg{width:18px;height:18px;flex:none}
 .ov .card{max-height:calc(100dvh - 32px);overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .ov .card::-webkit-scrollbar{display:none}
+.about-txt{text-align:left;margin:6px 0 14px}.about-txt p{margin:0 0 10px!important;font-size:15px;line-height:1.5;color:inherit!important}
 .donate-note{margin:8px 0 0!important;font-size:12.5px;color:var(--sub)}
 .copy{margin-top:2px;font-size:12px;color:var(--sub)}
 html[data-tone=terminal] .abtn{font-size:11.5px!important;letter-spacing:.02em}
@@ -363,12 +364,19 @@ html[data-tone=terminal] .copy,html[data-tone=terminal] .donate-note{font-family
   <button class="btn" id="sClose">Fertig</button>
   <div class="about">
     <button class="btn ghost abtn" id="bRecommend"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Weiterempfehlen</button>
-    <a class="btn ghost abtn" id="bDonate" href="https://buymeacoffee.com/borisenok" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 9h1.5a2.5 2.5 0 0 1 0 5H17M8 3v2M12 3v2"/></svg>Unterstützen</a>
+    <button class="btn ghost abtn" id="bAbout"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 9h1.5a2.5 2.5 0 0 1 0 5H17M8 3v2M12 3v2"/></svg>Unterstützen</button>
   </div>
   <p class="donate-note">Pfeilo ist kostenlos und ohne Werbung. Wenn es dir gefällt, freue ich mich über einen Kaffee.</p>
   <button class="link" id="sReset">Fortschritt zurücksetzen</button>
   <div class="ver"><span id="verTxt"></span> · <button class="vlink" id="bNews">Neuigkeiten</button></div>
   <div class="copy">© 2026 Dennis Hermann · Alle Rechte vorbehalten</div>
+</div></div>
+
+<div class="ov" id="oAbout"><div class="card">
+  <h3 class="t3d">Hi, ich bin Dennis</h3>
+  <div class="about-txt"><p>Inhaber von Hermann'S Repair in Bremen. Tagsüber repariere ich Handys, Tablets und Co., damit eure Geräte länger leben statt im Müll zu landen.</p><p>Abends baue ich eigene Apps und kleine Spiele – alles allein, aus Spaß und Leidenschaft fürs Tüfteln.</p><p>Mit einem Kaffee unterstützt du genau das: neue Werkzeuge und Ersatzteile für die Werkstatt und mehr Zeit für meine Projekte. Danke, dass du dabei bist!</p></div>
+  <a class="btn abtn" id="bDonate" href="https://buymeacoffee.com/borisenok" target="_blank" rel="noopener" style="width:100%"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 9h1.5a2.5 2.5 0 0 1 0 5H17M8 3v2M12 3v2"/></svg>Kaffee spendieren</a>
+  <button class="btn ghost" id="aClose">Schließen</button>
 </div></div>
 
 <div class="ov" id="oConfirm"><div class="card">
@@ -924,8 +932,9 @@ game.cb.view=()=>$('#bFit').classList.toggle('on',game.zoomed());
 $('#bFit').onclick=()=>{game.layout();SND.ui()};
 home.cb.empty=()=>loadDemo();
 /* ---------- Version ---------- */
-const VERSION='2.5.1';
+const VERSION='2.5.2';
 const CHANGES=[
+ ['2.5.2','24.12.2026',['„Unterstützen“ zeigt jetzt, wer hinter Pfeilo steckt']],
  ['2.5.1','24.12.2026',['„Unterstützen“ führt jetzt zu Buy Me a Coffee']],
  ['2.5.0','24.12.2026',['Neu in den Einstellungen: Weiterempfehlen und Pfeilo unterstützen (Spende)','Rechte-Hinweis: © 2026 Dennis Hermann · Alle Rechte vorbehalten']],
  ['2.4.1','12.12.2026',['Ton kommt nach dem Zurückkehren aus dem Hintergrund wieder']],
@@ -1104,6 +1113,8 @@ $('#bRecommend').onclick=async()=>{ac();SND.ui();const text='Probier mal Pfeilo 
   try{await navigator.clipboard.writeText(text);toast('Link kopiert – jetzt z. B. in WhatsApp einfügen.')}catch(e){toast(SHARE_URL)}};
 $('#bDonate').onclick=()=>{ac();SND.ui()};
 $('#bNews').onclick=()=>{ov('oSet',false);showNews(false);SND.ui()};
+$('#bAbout').onclick=()=>{ov('oSet',false);ov('oAbout',true);SND.ui()};
+$('#aClose').onclick=()=>{ov('oAbout',false);SND.ui()};
 $('#nClose').onclick=()=>{ov('oNews',false);SND.ui()};
 $('#sReset').onclick=()=>{ov('oSet',false);ov('oConfirm',true)};
 $('#cNo').onclick=()=>ov('oConfirm',false);
