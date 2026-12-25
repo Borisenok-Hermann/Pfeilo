@@ -257,6 +257,37 @@ html[data-tone=terminal] .news,html[data-tone=terminal] .ver{font-family:ui-mono
 .copy{margin-top:2px;font-size:12px;color:var(--sub)}
 html[data-tone=terminal] .abtn{font-size:11.5px!important;letter-spacing:.02em}
 html[data-tone=terminal] .copy,html[data-tone=terminal] .donate-note{font-family:ui-monospace,Menlo,monospace}
+
+/* ---------- Tablet hochkant: etwas breiter ---------- */
+@media (min-width:700px) and (orientation:portrait){#app{max-width:720px}.styles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* ---------- iPad / großer Bildschirm quer: zweispaltig ---------- */
+@media (min-width:900px) and (orientation:landscape) and (min-height:540px){
+  #app{max-width:1400px}
+  .screen{padding-left:max(28px,env(safe-area-inset-left));padding-right:max(28px,env(safe-area-inset-right))}
+  #sHome{display:grid;grid-template-columns:minmax(330px,410px) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;column-gap:40px;row-gap:14px}
+  #sHome>.row{grid-column:1;grid-row:1}
+  #sHome>.title{grid-column:1;grid-row:2;margin-top:5vh}
+  #sHome>.title h1{font-size:clamp(54px,6vw,76px)}
+  #sHome>.wrap{grid-column:2;grid-row:1/5;min-height:0}
+  #sHome>.homebtns{grid-column:1;grid-row:4}
+  #sGame{display:grid;grid-template-columns:minmax(300px,360px) minmax(0,1fr);grid-template-rows:auto auto auto auto minmax(0,1fr) auto;column-gap:32px;row-gap:12px}
+  #sGame>.hud{grid-column:1;grid-row:1}
+  #sGame>.bar{grid-column:1;grid-row:2}
+  #sGame>.scorebar{grid-column:1;grid-row:3}
+  #sGame>.tip{grid-column:1;grid-row:4;text-align:left;font-size:16px;padding:6px 2px}
+  #sGame>#gWrap{grid-column:2;grid-row:1/7;min-height:0}
+  #sGame>.foot{grid-column:1;grid-row:6;justify-content:flex-start}
+  #sGame .lvname b{font-size:30px}
+  .banner{font-size:60px}
+  #sLevels .wnav,#sColl .wnav{max-width:900px;width:100%;margin:0 auto}
+  .mapIn{max-width:760px}
+  .coll{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);column-gap:24px;align-content:start;max-width:1200px;width:100%;margin:0 auto}
+  .coll>.prof{grid-column:1;grid-row:1/6;align-self:start;position:sticky;top:0}
+  .coll>.sec,.coll>.styles,.coll>.achs{grid-column:2}
+  .styles{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .achs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .card{width:min(420px,100%)}
+}
 </style>
 </head>
 <body>
@@ -397,7 +428,7 @@ html[data-tone=terminal] .copy,html[data-tone=terminal] .donate-note{font-family
 <script>
 {const fixTop=()=>{const sa=navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
   // iOS legt Home-Bildschirm-Apps teils unter die Statusleiste: dann so viel Platz lassen, wie die Leiste hoch ist
-  const under=sa&&window.innerHeight>=screen.height-2;document.documentElement.style.setProperty('--sat',under?(screen.height>=812?'48px':'20px'):'0px')};
+  const under=sa&&window.innerHeight>=screen.height-2;const big=Math.min(screen.width,screen.height)>=744,tall=Math.max(screen.width,screen.height)>=812;document.documentElement.style.setProperty('--sat',under?(big?'24px':tall?'48px':'20px'):'0px')};
   fixTop();addEventListener('resize',fixTop);addEventListener('orientationchange',fixTop)}
 {
 const $=s=>document.querySelector(s);
@@ -932,8 +963,9 @@ game.cb.view=()=>$('#bFit').classList.toggle('on',game.zoomed());
 $('#bFit').onclick=()=>{game.layout();SND.ui()};
 home.cb.empty=()=>loadDemo();
 /* ---------- Version ---------- */
-const VERSION='2.5.2';
+const VERSION='2.6.0';
 const CHANGES=[
+ ['2.6.0','25.12.2026',['iPad im Querformat: Spielfeld groß rechts, Bedienung links','Startbildschirm, Karte und Sammlung nutzen breite Bildschirme','Etwas breiter auf Tablets im Hochformat']],
  ['2.5.2','24.12.2026',['„Unterstützen“ zeigt jetzt, wer hinter Pfeilo steckt']],
  ['2.5.1','24.12.2026',['„Unterstützen“ führt jetzt zu Buy Me a Coffee']],
  ['2.5.0','24.12.2026',['Neu in den Einstellungen: Weiterempfehlen und Pfeilo unterstützen (Spende)','Rechte-Hinweis: © 2026 Dennis Hermann · Alle Rechte vorbehalten']],
