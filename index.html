@@ -288,6 +288,11 @@ html[data-tone=terminal] .copy,html[data-tone=terminal] .donate-note{font-family
   .achs{grid-template-columns:repeat(2,minmax(0,1fr))}
   .card{width:min(420px,100%)}
 }
+.upbtn{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;font-size:16px!important;min-height:48px}
+.upbtn svg{width:18px;height:18px}
+.upbtn[disabled]{opacity:.6}
+.updlist{text-align:left;margin:0 0 6px;padding-left:20px;color:var(--sub);font-size:14.5px}.updlist li{margin:3px 0}
+html[data-tone=terminal] .upbtn{font-size:13px!important}
 </style>
 </head>
 <body>
@@ -399,6 +404,7 @@ html[data-tone=terminal] .copy,html[data-tone=terminal] .donate-note{font-family
   </div>
   <p class="donate-note">Pfeilo ist kostenlos und ohne Werbung. Wenn es dir gefällt, freue ich mich über einen Kaffee.</p>
   <button class="link" id="sReset">Fortschritt zurücksetzen</button>
+  <button class="btn ghost upbtn" id="bUpd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg><span id="updLbl">Nach Updates suchen</span></button>
   <div class="ver"><span id="verTxt"></span> · <button class="vlink" id="bNews">Neuigkeiten</button></div>
   <div class="copy">© 2026 Dennis Hermann · Alle Rechte vorbehalten</div>
 </div></div>
@@ -421,6 +427,14 @@ html[data-tone=terminal] .copy,html[data-tone=terminal] .donate-note{font-family
   <h3 class="t3d" id="nTitle">Neuigkeiten</h3>
   <div class="news" id="newsList"></div>
   <button class="btn" id="nClose">Weiter</button>
+</div></div>
+
+<div class="ov" id="oUpd"><div class="card">
+  <h3 class="t3d">Neue Version</h3>
+  <p id="updTxt">Eine neue Version von Pfeilo ist da.</p>
+  <ul class="updlist" id="updList"></ul>
+  <button class="btn" id="uNow">Jetzt aktualisieren</button>
+  <button class="btn ghost" id="uLater">Später</button>
 </div></div>
 
 <div class="toast" id="toast"></div>
@@ -963,8 +977,9 @@ game.cb.view=()=>$('#bFit').classList.toggle('on',game.zoomed());
 $('#bFit').onclick=()=>{game.layout();SND.ui()};
 home.cb.empty=()=>loadDemo();
 /* ---------- Version ---------- */
-const VERSION='2.6.0';
+const VERSION='2.7.0';
 const CHANGES=[
+ ['2.7.0','25.12.2026',['Neu: „Nach Updates suchen“ in den Einstellungen','Pfeilo meldet neue Versionen selbst und aktualisiert mit einem Tipp']],
  ['2.6.0','25.12.2026',['iPad im Querformat: Spielfeld groß rechts, Bedienung links','Startbildschirm, Karte und Sammlung nutzen breite Bildschirme','Etwas breiter auf Tablets im Hochformat']],
  ['2.5.2','24.12.2026',['„Unterstützen“ zeigt jetzt, wer hinter Pfeilo steckt']],
  ['2.5.1','24.12.2026',['„Unterstützen“ führt jetzt zu Buy Me a Coffee']],
@@ -1144,6 +1159,28 @@ $('#bRecommend').onclick=async()=>{ac();SND.ui();const text='Probier mal Pfeilo 
   try{if(navigator.share){await navigator.share({title:'Pfeilo',text:'Probier mal Pfeilo – ein ruhiges Pfeil-Rätsel, kostenlos und ohne Werbung.',url:SHARE_URL});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(text);toast('Link kopiert – jetzt z. B. in WhatsApp einfügen.')}catch(e){toast(SHARE_URL)}};
 $('#bDonate').onclick=()=>{ac();SND.ui()};
+/* ---------- Updates ---------- */
+let updInfo=null,updLast=0;
+async function checkUpdate(manual){
+  const lbl=$('#updLbl');if(manual){lbl.textContent='Suche …';$('#bUpd').disabled=true}
+  try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const v=await r.json();updLast=Date.now();
+    if(v&&v.version&&cmpV(v.version,VERSION)>0){updInfo=v;
+      $('#updTxt').textContent='Version '+v.version+(v.date?' vom '+v.date:'')+' ist da. Du hast '+VERSION+'.';
+      $('#updList').innerHTML=(v.items||[]).map(i=>'<li>'+String(i).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')+'</li>').join('');
+      if(manual)ov('oSet',false);ov('oUpd',true)}
+    else if(manual)toast('Pfeilo ist aktuell – Version '+VERSION+'.')}
+  catch(e){if(manual)toast(location.protocol.startsWith('http')&&location.hostname.endsWith('github.io')?'Keine Verbindung – bitte später nochmal versuchen.':'Hier kommen Updates automatisch.')}
+  finally{if(manual){lbl.textContent='Nach Updates suchen';$('#bUpd').disabled=false}}}
+async function doUpdate(){$('#uNow').textContent='Wird aktualisiert …';$('#uNow').disabled=true;
+  try{const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(reg)await reg.update()}catch(e){}
+  try{const ks=await caches.keys();await Promise.all(ks.filter(k=>k.startsWith('pfeilo-')).map(k=>caches.delete(k)))}catch(e){}
+  location.replace(location.pathname+'?v='+encodeURIComponent(updInfo?updInfo.version:Date.now()))}
+$('#bUpd').onclick=()=>{ac();SND.ui();checkUpdate(true)};
+$('#uNow').onclick=()=>{SND.ui();doUpdate()};
+$('#uLater').onclick=()=>{ov('oUpd',false);SND.ui()};
+// automatisch beim Start und beim Zurückkehren (höchstens alle 30 Minuten)
+setTimeout(()=>checkUpdate(false),2500);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-updLast>30*60*1000)checkUpdate(false)});
 $('#bNews').onclick=()=>{ov('oSet',false);showNews(false);SND.ui()};
 $('#bAbout').onclick=()=>{ov('oSet',false);ov('oAbout',true);SND.ui()};
 $('#aClose').onclick=()=>{ov('oAbout',false);SND.ui()};
